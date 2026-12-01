@@ -76,7 +76,7 @@ begin
     perform pg_advisory_xact_lock(hashtext('techbridge_adviser_founder_slots'));
     select founding_limit into cap from public.adviser_programme_settings where id=true;
     cap := coalesce(cap,30);
-    if (select count(*) from public.adviser_applications where is_founder=true and priority_until>now()) < cap then
+    if (select count(*) from public.adviser_applications where is_founder=true) < cap then
       founder_slot := true;
       adviser_status := 'active';
       adviser_app_status := 'approved';
