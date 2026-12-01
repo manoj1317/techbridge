@@ -25,8 +25,7 @@ export default function Home() {
    const supabase=createBrowserClient(url,key);
    const {error}=await supabase.auth.signUp({email,password:String(data.get("password")||""),options:{data:{full_name:name,role,preferred_language:lang,education_level:String(data.get("education")||""),career_domain:domain,experience_years:String(data.get("experience")||"0"),bio:String(data.get("bio")||""),linkedin_url:linkedin}}});
    if(error) throw error;
-   if(role==="adviser"){const n=await fetch("/api/notify-adviser",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,domain})});if(!n.ok) console.error("Owner notification failed; check Resend setup.");}
-   setMessage("Registration submitted. Check your email if confirmation is enabled."); form.reset();
+   setMessage(role==="adviser"?"Adviser registration received. The first 30 places are allocated automatically; if they are full, you will be added to the waitlist. Please confirm your email if prompted.":"Registration submitted. Check your email if confirmation is enabled."); form.reset();
   } catch(err) {setMessage(err instanceof Error?err.message:"Something went wrong.");}
   finally {setBusy(false);}
  }
