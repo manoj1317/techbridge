@@ -199,3 +199,26 @@ begin
     alter publication supabase_realtime add table public.messages;
   end if;
 end $$;
+
+-- Security-definer membership check avoids recursive RLS lookups between
+-- conversations, participants and messages.
+create or replace function public.is_conversation_participant(target_conversation_id uuid)
+returns boolean language sql stable security definer set search_path=public
+as $$
+  select exists(
+    select 1 from public.conversation_participants cp
+    where cp.conversation_id=target_conversation_id and cp.user_id=auth.uid()
+  );
+$$;
+revoke all on function public.is_conversation_participant(uuid) from public;
+grant execute on function public.is_conversation_participant(uuid) to authenticated;
+
+drop policy if exists "Participants view their conversations" on public.conversations;
+create policy "Participants view their conversations" on public.conversations for select to authenticated
+using (public.is_conversation_participant(id));
+drop policy if exists "Users view conversation participants" on public.conversation_participants;
+create policy "Users view conversation participants" on public.conversation_participants for select to authenticated
+using (user_id=auth.uid() or public.is_conversation_participant(conversation_id));
+drop policy if exists "Participants read messages" on public.messages;
+create policy "Participants read messages" on public.messages for select to authenticated
+using (public.is_conversation_participant(conversation_id));
